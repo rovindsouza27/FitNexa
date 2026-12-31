@@ -27,7 +27,8 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isHydrated) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const currentGroup = segments[0];
+    const inAuthGroup = currentGroup === '(auth)';
 
     if (!token || !user) {
       if (!inAuthGroup) {
@@ -36,14 +37,15 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (inAuthGroup || !segments[0]) {
-      if (user.role === 'PLATFORM_ADMIN') {
-        router.replace('/(admin)/dashboard');
-      } else if (user.role === 'GYM_MEMBER') {
-        router.replace('/(member)/dashboard');
-      } else {
-        router.replace('/(gym)/dashboard');
-      }
+    if (user.role === 'PLATFORM_ADMIN' && currentGroup !== '(admin)') {
+      router.replace('/(admin)/dashboard');
+    } else if (user.role === 'GYM_MEMBER' && currentGroup !== '(member)') {
+      router.replace('/(member)/dashboard');
+    } else if (
+      (user.role === 'GYM_OWNER' || user.role === 'GYM_STAFF') &&
+      currentGroup !== '(gym)'
+    ) {
+      router.replace('/(gym)/dashboard');
     }
   }, [isHydrated, token, user, segments, router]);
 

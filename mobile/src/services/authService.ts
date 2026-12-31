@@ -59,6 +59,12 @@ export const authService = {
 
   getMe: () => apiRequest<AuthUser>('/auth/me'),
 
+  updateAvatar: (avatarUrl: string) =>
+    apiRequest<AuthUser>('/auth/me/avatar', {
+      method: 'PATCH',
+      body: { avatarUrl },
+    }),
+
   logout: () =>
     apiRequest<{ message: string }>('/auth/logout', { method: 'POST' }),
 };
@@ -88,7 +94,11 @@ export interface AdminStats {
 
 export const gymService = {
   getMyGym: () => apiRequest<GymSummary>('/gyms/me'),
-  updateMyGym: (data: { upiId?: string; upiDisplayName?: string }) =>
+  updateMyGym: (data: {
+    upiId?: string;
+    upiDisplayName?: string;
+    logoUrl?: string;
+  }) =>
     apiRequest<GymSummary>('/gyms/me', {
       method: 'PATCH',
       body: data,

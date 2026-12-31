@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -9,6 +9,7 @@ import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterGymDto } from './dto/register-gym.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateAvatarDto } from './dto/update-avatar.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -54,6 +55,16 @@ export class AuthController {
   @ApiOperation({ summary: 'Get authenticated user profile and gym context' })
   getMe(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.getProfile(user.userId);
+  }
+
+  @Patch('me/avatar')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update authenticated user avatar URL' })
+  updateAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateAvatarDto,
+  ) {
+    return this.authService.updateAvatar(user.userId, dto.avatarUrl);
   }
 
   @Post('logout')

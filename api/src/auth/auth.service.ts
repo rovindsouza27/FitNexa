@@ -268,6 +268,22 @@ export class AuthService {
     };
   }
 
+  async updateAvatar(userId: string, avatarUrl: string) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        avatarUrl: true,
+        role: true,
+      },
+    });
+  }
+
   private async signToken(payload: JwtPayload): Promise<string> {
     return this.jwtService.signAsync(payload);
   }

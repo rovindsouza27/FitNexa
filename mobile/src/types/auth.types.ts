@@ -27,6 +27,7 @@ export interface GymSummary {
   city: string;
   state: string;
   country: string;
+  logoUrl?: string | null;
   upiId?: string | null;
   upiDisplayName?: string | null;
   status: GymStatus;

@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsObject, IsOptional, IsString, IsUrl } from 'class-validator';
 
 export class UpdateGymDto {
   @ApiPropertyOptional({ example: 'Iron Pulse Fitness Pro' })
@@ -51,6 +51,11 @@ export class UpdateGymDto {
   @IsOptional()
   @IsString()
   upiDisplayName?: string;
+
+  @ApiPropertyOptional({ example: 'https://res.cloudinary.com/demo/image/upload/logo.png' })
+  @IsOptional()
+  @IsUrl()
+  logoUrl?: string;
 
   @ApiPropertyOptional({
     example: { monFri: '05:30 - 22:30', satSun: '06:30 - 20:00' },
