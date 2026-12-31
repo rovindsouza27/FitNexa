@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AppBadge,
@@ -44,7 +44,7 @@ export default function MemberDigitalCardScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
-        <AppHeader title="Digital Pass" subtitle="Show at gym reception" />
+        <AppHeader title="Digital Pass" subtitle="Show QR at gym reception" />
 
         <AppCard style={styles.passCard}>
           <View style={styles.passTop}>
@@ -61,7 +61,14 @@ export default function MemberDigitalCardScreen() {
           </View>
 
           <View style={styles.qrBox}>
-            <Ionicons name="qr-code" size={140} color={Colors.primaryText} />
+            {portal?.memberCode ? (
+              <QRCode
+                value={portal.memberCode}
+                size={180}
+                color={Colors.primaryText}
+                backgroundColor={Colors.white}
+              />
+            ) : null}
           </View>
 
           <Text style={styles.codeLabel}>MEMBER CHECK-IN CODE</Text>
@@ -104,8 +111,8 @@ const styles = StyleSheet.create({
   },
   memberName: { ...Typography.h2, color: Colors.text, marginTop: 4 },
   qrBox: {
-    backgroundColor: Colors.primary,
-    padding: Spacing.xl,
+    backgroundColor: Colors.white,
+    padding: Spacing.lg,
     borderRadius: Radii.xl,
     marginBottom: Spacing.xl,
   },

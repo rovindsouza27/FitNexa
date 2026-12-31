@@ -4,10 +4,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PaymentMethod, PaymentStatus, Prisma, UserRole } from '@prisma/client';
+import {
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  SubscriptionStatus,
+  UserRole,
+} from '@prisma/client';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreatePaymentDto, RefundPaymentDto } from './dto/payment.dto';
+import {
+  CreatePaymentDto,
+  MemberSubmitUpiDto,
+  RefundPaymentDto,
+} from './dto/payment.dto';
 
 @Injectable()
 export class PaymentsService {
@@ -182,6 +192,126 @@ export class PaymentsService {
         refundedAt: new Date(),
         notes: dto.notes?.trim() ?? payment.notes,
       },
+    });
+  }
+
+  async memberSubmitUpi(
+    gymId: string,
+    userId: string,
+    dto: MemberSubmitUpiDto,
+  ) {
+    const [member, plan] = await Promise.all([
+      this.prisma.gymMember.findUnique({
+        where: { gymId_userId: { gymId, userId } },
+        select: { id: true },
+      }),
+      this.prisma.membershipPlan.findFirst({
+        where: { id: dto.planId, gymId, isActive: true },
+      }),
+    ]);
+
+    if (!member) {
+      throw new NotFoundException('Member profile not found in this gym.');
+    }
+    if (!plan) {
+      throw new NotFoundException('Active membership plan not found.');
+    }
+
+    const startDate = new Date();
+    const endDate = new Date(startDate);
+    endDate.setUTCDate(endDate.getUTCDate() + plan.durationDays);
+
+    return this.prisma.$transaction(async (tx) => {
+      const subscription = await tx.memberSubscription.create({
+        data: {
+          gymId,
+          memberId: member.id,
+          planId: plan.id,
+          startDate,
+          endDate,
+          status: SubscriptionStatus.PENDING,
+          notes: 'Awaiting UPI verification',
+        },
+      });
+
+      return tx.payment.create({
+        data: {
+          gymId,
+          memberId: member.id,
+          subscriptionId: subscription.id,
+          amount: plan.price,
+          currency: plan.currency,
+          method: PaymentMethod.UPI,
+          status: PaymentStatus.PENDING,
+          transactionRef: dto.transactionRef.trim(),
+          recordedById: userId,
+          notes: dto.notes?.trim() ?? `UPI payment for ${plan.name}`,
+        },
+      });
+    });
+  }
+
+  async approvePayment(
+    gymId: string,
+    paymentId: string,
+    actor: AuthenticatedUser,
+  ) {
+    if (actor.role === UserRole.GYM_STAFF) {
+      const staff = await this.prisma.gymStaff.findUnique({
+        where: { gymId_userId: { gymId, userId: actor.userId } },
+        select: { canRecordPayments: true, isActive: true },
+      });
+      if (!staff || !staff.isActive || !staff.canRecordPayments) {
+        throw new ForbiddenException(
+          'Staff member does not have permission to approve payments.',
+        );
+      }
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { id: paymentId, gymId },
+      include: {
+        subscription: { include: { plan: true } },
+      },
+    });
+    if (!payment) {
+      throw new NotFoundException('Payment not found in this gym.');
+    }
+    if (payment.status !== PaymentStatus.PENDING) {
+      throw new BadRequestException('Only pending payments can be approved.');
+    }
+
+    const receiptNumber = this.generateReceiptNumber();
+    const now = new Date();
+
+    return this.prisma.$transaction(async (tx) => {
+      if (
+        payment.subscription &&
+        payment.subscription.status === SubscriptionStatus.PENDING
+      ) {
+        const endDate = new Date(now);
+        endDate.setUTCDate(
+          endDate.getUTCDate() + payment.subscription.plan.durationDays,
+        );
+        await tx.memberSubscription.update({
+          where: { id: payment.subscription.id },
+          data: {
+            status: SubscriptionStatus.ACTIVE,
+            startDate: now,
+            endDate,
+            notes: `Activated via ${receiptNumber}`,
+          },
+        });
+      }
+
+      return tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: PaymentStatus.COMPLETED,
+          receiptNumber,
+          paidAt: now,
+        },
+      });
     });
   }
 

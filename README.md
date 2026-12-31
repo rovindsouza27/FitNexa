@@ -47,3 +47,21 @@ npm install
 npx expo start
 ```
 
+## Production & Deployment
+
+### Backend + PostgreSQL (Docker)
+
+Provide `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, and `JWT_SECRET` in a `.env.prod` file, then start:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+```
+
+### Mobile Builds (Expo EAS)
+
+```bash
+cd mobile
+npx eas-cli build --platform android --profile preview   # Internal APK
+npx eas-cli build --platform all --profile production    # Store AAB / IPA
+```
+

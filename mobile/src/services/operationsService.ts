@@ -29,6 +29,7 @@ export interface PaymentRecord {
   method: PaymentMethod;
   status: PaymentStatus;
   receiptNumber?: string | null;
+  transactionRef?: string | null;
   paidAt?: string | null;
   createdAt: string;
   member: {
@@ -86,6 +87,17 @@ export const paymentService = {
     apiRequest<PaymentRecord>(`/payments/${paymentId}/refund`, {
       method: 'POST',
       body: {},
+    }),
+
+  memberSubmitUpi: (data: { planId: string; transactionRef: string }) =>
+    apiRequest<PaymentRecord>('/payments/member-submit', {
+      method: 'POST',
+      body: data,
+    }),
+
+  approve: (paymentId: string) =>
+    apiRequest<PaymentRecord>(`/payments/${paymentId}/approve`, {
+      method: 'POST',
     }),
 };
 

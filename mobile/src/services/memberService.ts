@@ -72,7 +72,22 @@ export const memberService = {
       memberCode: string;
       status: MemberStatus;
       joinedAt: string;
-      gym: { id: string; name: string; slug: string; city: string; phone: string };
+      gym: {
+        id: string;
+        name: string;
+        slug: string;
+        city: string;
+        phone: string;
+        upiId?: string | null;
+        upiDisplayName?: string | null;
+        membershipPlans?: Array<{
+          id: string;
+          name: string;
+          durationType: PlanDurationType;
+          durationDays: number;
+          price: string | number;
+        }>;
+      };
       assignedTrainer?: {
         id: string;
         name: string;
@@ -103,6 +118,7 @@ export const memberService = {
         id: string;
         title: string;
         description?: string | null;
+        exercises?: Array<Record<string, unknown>>;
         trainer?: { id: string; name: string } | null;
       }>;
     }>('/members/me/portal'),

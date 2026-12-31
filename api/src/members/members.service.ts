@@ -256,7 +256,26 @@ export class MembersService {
       where: { gymId_userId: { gymId, userId } },
       include: {
         gym: {
-          select: { id: true, name: true, slug: true, city: true, phone: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            city: true,
+            phone: true,
+            upiId: true,
+            upiDisplayName: true,
+            membershipPlans: {
+              where: { isActive: true },
+              orderBy: { price: 'asc' },
+              select: {
+                id: true,
+                name: true,
+                durationType: true,
+                durationDays: true,
+                price: true,
+              },
+            },
+          },
         },
         assignedTrainer: {
           select: { id: true, name: true, specialization: true, phone: true },

@@ -120,6 +120,8 @@ model Gym {
   country        String    @default("India")
   postalCode     String?
   logoUrl        String?
+  upiId          String?
+  upiDisplayName String?
   operatingHours Json?
   status         GymStatus @default(ACTIVE)
   ownerId        String

@@ -42,6 +42,16 @@ export class UpdateGymDto {
   @IsString()
   postalCode?: string;
 
+  @ApiPropertyOptional({ example: 'ironpulse@okicici' })
+  @IsOptional()
+  @IsString()
+  upiId?: string;
+
+  @ApiPropertyOptional({ example: 'Iron Pulse Fitness' })
+  @IsOptional()
+  @IsString()
+  upiDisplayName?: string;
+
   @ApiPropertyOptional({
     example: { monFri: '05:30 - 22:30', satSun: '06:30 - 20:00' },
   })

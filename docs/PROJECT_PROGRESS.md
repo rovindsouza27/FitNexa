@@ -31,12 +31,15 @@
 - [x] Backend `TrainersModule`, `ReportsModule`, and `NotificationsModule` implemented and E2E verified
 - [x] Mobile Trainers, Reports & Analytics, and Notifications screens wired to Gym Dashboard (`npx tsc --noEmit` passed)
 - [x] Member self-service portal (`GET /api/v1/members/me/portal`), Member Dashboard, and Digital Pass UI implemented and verified (`npx tsc --noEmit` passed)
+- [x] Zero-fee UPI deep link payment flow (`upiId`, `member-submit`, `approve`) implemented and E2E verified
+- [x] Scannable Member QR code (`react-native-qrcode-svg`), Gym Ops QR camera scanner (`expo-camera`), Workout details, Attendance history, and Member Inbox implemented
+- [x] Staff Management (`GYM_OWNER`) and Platform Admin Dashboard (`PLATFORM_ADMIN`) implemented and E2E verified
+- [x] Production `api/Dockerfile`, `docker-compose.prod.yml`, `mobile/eas.json`, and `.github/workflows/ci.yml` configured
 
 ## Next Steps (Optional Future Enhancements)
 - Razorpay live checkout & webhook reconciliation
 - Cloudinary profile image upload
 - Firebase Cloud Messaging push notifications
-- Production Dockerfiles & CI/CD pipeline
 - **Phase 4:** Design system, auth screens, navigation, reusable UI components, dashboards
 - **Phase 5:** Member management, membership plans, subscriptions
 - **Phase 6:** Attendance & payment tracking

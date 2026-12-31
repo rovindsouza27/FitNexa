@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import React, { useState } from 'react';
 import {
   FlatList,
@@ -41,6 +42,8 @@ export default function GymOperationsScreen() {
   } | null>(null);
 
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('UPI');
@@ -62,8 +65,11 @@ export default function GymOperationsScreen() {
   });
 
   const checkInMutation = useMutation({
-    mutationFn: (code: string) =>
-      attendanceService.checkIn({ memberCode: code, method: 'MANUAL' }),
+    mutationFn: (vars: { code: string; method?: 'MANUAL' | 'QR_CODE' }) =>
+      attendanceService.checkIn({
+        memberCode: vars.code,
+        method: vars.method ?? 'MANUAL',
+      }),
     onSuccess: (rec) => {
       setCheckInFeedback({
         type: 'success',
@@ -94,6 +100,15 @@ export default function GymOperationsScreen() {
       setPayError(
         err instanceof ApiError ? err.message : 'Unable to record payment.',
       );
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: paymentService.approve,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['payments-list'] });
+      void queryClient.invalidateQueries({ queryKey: ['payment-summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['members'] });
     },
   });
 
@@ -179,12 +194,32 @@ export default function GymOperationsScreen() {
                   {checkInFeedback.text}
                 </Text>
               ) : null}
-              <AppButton
-                title="Check In Member"
-                loading={checkInMutation.isPending}
-                disabled={!memberCode.trim()}
-                onPress={() => checkInMutation.mutate(memberCode.trim())}
-              />
+              <View style={styles.checkInActions}>
+                <AppButton
+                  title="Check In"
+                  loading={checkInMutation.isPending}
+                  disabled={!memberCode.trim()}
+                  onPress={() =>
+                    checkInMutation.mutate({
+                      code: memberCode.trim(),
+                      method: 'MANUAL',
+                    })
+                  }
+                  style={{ flex: 1 }}
+                />
+                <AppButton
+                  title="Scan QR"
+                  variant="secondary"
+                  onPress={async () => {
+                    if (!permission?.granted) {
+                      const res = await requestPermission();
+                      if (!res.granted) return;
+                    }
+                    setScannerOpen(true);
+                  }}
+                  style={{ flex: 1 }}
+                />
+              </View>
             </AppCard>
 
             {attendanceQuery.isLoading ? (
@@ -245,13 +280,14 @@ export default function GymOperationsScreen() {
             renderItem={({ item }) => (
               <AppCard style={styles.rowCard}>
                 <View style={styles.rowBetween}>
-                  <View>
+                  <View style={{ flex: 1, marginRight: Spacing.sm }}>
                     <Text style={styles.rowTitle}>
                       {item.member.user.firstName} {item.member.user.lastName}
                     </Text>
                     <Text style={styles.rowMeta}>
                       {item.method}
                       {item.receiptNumber ? ` • ${item.receiptNumber}` : ''}
+                      {item.transactionRef ? ` • UTR: ${item.transactionRef}` : ''}
                     </Text>
                   </View>
                   <View style={styles.rightCol}>
@@ -270,6 +306,14 @@ export default function GymOperationsScreen() {
                     />
                   </View>
                 </View>
+                {item.status === 'PENDING' ? (
+                  <AppButton
+                    title="Approve & Activate Plan"
+                    loading={approveMutation.isPending}
+                    onPress={() => approveMutation.mutate(item.id)}
+                    style={{ marginTop: Spacing.md, height: 40 }}
+                  />
+                ) : null}
               </AppCard>
             )}
             ListEmptyComponent={
@@ -351,6 +395,25 @@ export default function GymOperationsScreen() {
             onPress={handleRecordPayment}
           />
         </AppModal>
+
+        <AppModal
+          visible={scannerOpen}
+          title="Scan Member QR Pass"
+          onClose={() => setScannerOpen(false)}
+        >
+          <View style={styles.scannerBox}>
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => {
+                if (!scannerOpen) return;
+                setScannerOpen(false);
+                checkInMutation.mutate({ code: data.trim(), method: 'QR_CODE' });
+              }}
+            />
+          </View>
+        </AppModal>
       </View>
     </SafeAreaView>
   );
@@ -420,5 +483,12 @@ const styles = StyleSheet.create({
   chipText: { ...Typography.label, color: Colors.textSecondary },
   chipTextActive: { color: Colors.primaryText },
   errorText: { ...Typography.caption, color: Colors.error, marginBottom: Spacing.sm },
+  checkInActions: { flexDirection: 'row', gap: Spacing.sm },
+  scannerBox: {
+    height: 260,
+    borderRadius: Radii.md,
+    overflow: 'hidden',
+    backgroundColor: Colors.background,
+  },
 });
 

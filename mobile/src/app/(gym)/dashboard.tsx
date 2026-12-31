@@ -165,6 +165,15 @@ export default function GymDashboardScreen() {
             <Ionicons name="notifications-outline" size={22} color={Colors.warning} />
             <Text style={styles.quickLabel}>Alerts</Text>
           </Pressable>
+          {user?.role === 'GYM_OWNER' ? (
+            <Pressable
+              onPress={() => router.push('/(gym)/staff')}
+              style={styles.quickCard}
+            >
+              <Ionicons name="id-card-outline" size={22} color={Colors.success} />
+              <Text style={styles.quickLabel}>Staff</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -3,6 +3,7 @@ import { PaymentMethod, PaymentStatus } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsEnum,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -53,6 +54,22 @@ export class RefundPaymentDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
   amount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class MemberSubmitUpiDto {
+  @ApiProperty({ description: 'MembershipPlan UUID being paid for' })
+  @IsUUID()
+  planId: string;
+
+  @ApiProperty({ example: '436512890123', description: 'UPI UTR / Reference ID' })
+  @IsString()
+  @IsNotEmpty()
+  transactionRef: string;
 
   @ApiPropertyOptional()
   @IsOptional()

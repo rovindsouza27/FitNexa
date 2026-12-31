@@ -15,7 +15,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { TenantGuard } from '../common/guards/tenant.guard';
 import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface';
-import { CreatePaymentDto, RefundPaymentDto } from './dto/payment.dto';
+import {
+  CreatePaymentDto,
+  MemberSubmitUpiDto,
+  RefundPaymentDto,
+} from './dto/payment.dto';
 import { PaymentsService } from './payments.service';
 
 @ApiTags('Payments')
@@ -58,6 +62,33 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Get monthly revenue and pending payments summary' })
   getSummary(@CurrentUser() user: AuthenticatedUser) {
     return this.paymentsService.getSummary(this.requireGymId(user));
+  }
+
+  @Post('member-submit')
+  @Roles(UserRole.GYM_MEMBER)
+  @ApiOperation({ summary: 'Submit a zero-fee UPI payment reference for verification' })
+  memberSubmitUpi(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: MemberSubmitUpiDto,
+  ) {
+    return this.paymentsService.memberSubmitUpi(
+      this.requireGymId(user),
+      user.userId,
+      dto,
+    );
+  }
+
+  @Post(':id/approve')
+  @ApiOperation({ summary: 'Verify and approve a pending payment (activates subscription)' })
+  approve(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.paymentsService.approvePayment(
+      this.requireGymId(user),
+      id,
+      user,
+    );
   }
 
   @Post(':id/refund')

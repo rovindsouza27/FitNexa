@@ -63,7 +63,68 @@ export const authService = {
     apiRequest<{ message: string }>('/auth/logout', { method: 'POST' }),
 };
 
+export interface GymStaffItem {
+  id: string;
+  position?: string | null;
+  canRegisterMembers: boolean;
+  canRecordPayments: boolean;
+  isActive: boolean;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    phone?: string | null;
+  };
+}
+
+export interface AdminStats {
+  totalGyms: number;
+  activeGyms: number;
+  suspendedGyms: number;
+  totalMembers: number;
+  totalUsers: number;
+}
+
 export const gymService = {
   getMyGym: () => apiRequest<GymSummary>('/gyms/me'),
+  updateMyGym: (data: { upiId?: string; upiDisplayName?: string }) =>
+    apiRequest<GymSummary>('/gyms/me', {
+      method: 'PATCH',
+      body: data,
+    }),
+  listStaff: () => apiRequest<GymStaffItem[]>('/gyms/staff'),
+  addStaff: (data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    phone?: string;
+    position?: string;
+  }) =>
+    apiRequest<GymStaffItem>('/gyms/staff', {
+      method: 'POST',
+      body: data,
+    }),
+  updateStaff: (
+    staffId: string,
+    data: {
+      canRegisterMembers?: boolean;
+      canRecordPayments?: boolean;
+      isActive?: boolean;
+    },
+  ) =>
+    apiRequest<GymStaffItem>(`/gyms/staff/${staffId}`, {
+      method: 'PATCH',
+      body: data,
+    }),
+  getAdminStats: () => apiRequest<AdminStats>('/gyms/admin/stats'),
+  listAllGyms: () =>
+    apiRequest<{ items: Array<GymSummary & { city: string }> }>('/gyms'),
+  updateGymStatus: (gymId: string, status: 'ACTIVE' | 'SUSPENDED') =>
+    apiRequest<GymSummary>(`/gyms/${gymId}/status`, {
+      method: 'PATCH',
+      body: { status },
+    }),
 };
 
